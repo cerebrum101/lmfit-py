@@ -38,6 +38,8 @@ def _align(var, mask, data):
     if isinstance(data, Series) and isinstance(var, Series):
         return var.reindex_like(data).dropna()
     elif mask is not None:
+        if not isinstance(var, (np.ndarray, Series)):
+            var = np.asarray(var)
         return var[mask]
     return var
 
@@ -1162,6 +1164,8 @@ class Model:
         if self.nan_policy == 'omit':
             mask = ~isnull(data)
             if mask is not None:
+                if not isinstance(data, (np.ndarray, Series)):
+                    data = np.asarray(data)
                 data = data[mask]
             if weights is not None:
                 weights = _align(weights, mask, data)
