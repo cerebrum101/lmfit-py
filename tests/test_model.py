@@ -1720,3 +1720,24 @@ def test_model_bareslash():
         that_failed = True
 
     assert that_failed
+
+
+def test_fit_with_nan_policy_omit_and_list_data():
+    """List data must fit the same way as arrays when nan_policy='omit'."""
+    xvals = list(np.linspace(-5, 5, 41))
+    yvals = list(3.0*np.exp(-(np.array(xvals) - 0.5)**2/2) + 0.1)
+    model = GaussianModel()
+
+    result_list = model.fit(yvals, x=xvals, nan_policy='omit')
+    result_array = model.fit(np.array(yvals), x=np.array(xvals), nan_policy='omit')
+    for name, value in result_array.values.items():
+        assert_allclose(result_list.values[name], value, rtol=1e-6)
+
+    # a NaN in list data, with the weights also given as a list
+    yvals_nan = list(np.array(yvals))
+    yvals_nan[5] = np.nan
+    result_nan = model.fit(yvals_nan, x=xvals, nan_policy='omit',
+                           weights=list(np.ones(len(yvals_nan))))
+    assert np.isfinite(result_nan.params['sigma'].value)
+    assert_allclose(result_nan.params['sigma'].value,
+                    result_array.params['sigma'].value, rtol=1e-3)
